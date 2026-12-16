@@ -182,10 +182,14 @@ def render(video, out_path, style=None, chips=None, captions=None, mode="keep_al
         chain = ",".join(pre + [f"fps={FPS}",
                 f"scale=w='trunc(iw*max({W}/iw,{H}/ih)*({Z})/2)*2':h=-2:eval=frame",
                 f"crop={W}:{H}", "eq=contrast=1.06:saturation=1.12", "setsar=1"])
-        if style["progress_bar"]:
-            acc = style["accent"].replace("#", "0x")
-            chain += f",drawbox=x=0:y=0:w='iw*(t+{off:.3f})/{total:.3f}':h=8:color={acc}:t=fill"
         fg = [f"[0:v]{chain}[b0]"]; last = "b0"; inputs = []; k = 0
+        if style["progress_bar"]:
+            # bar kemajuan: sumber warna + overlay (selamat untuk semua versi FFmpeg)
+            acc = style["accent"].replace("#", "0x")
+            k += 1
+            inputs += ["-f", "lavfi", "-i", f"color=c={acc}:s={W}x8:r={FPS}:d={d:.3f}"]
+            fg.append(f"[{last}][{k}:v]overlay=x='-{W}+{W}*(t+{off:.3f})/{total:.3f}':y=0:eof_action=pass:format=auto[b{k}]")
+            last = f"b{k}"
         for it in items:
             if it["e"] <= off or it["s"] >= off + d:
                 continue
